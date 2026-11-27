@@ -68,3 +68,18 @@ The manifest manages the whole `~/.ssh/config` file (mode `0600`, inside a `0700
 ```bash
 git ls-files        # school must NOT be listed
 ```
+
+## How the key exchange works
+
+1. **Generate a key pair locally** (`0-create_ssh_key_pair.sh`). This creates two mathematically linked keys: the private key `~/.ssh/school`, which stays on my machine and is encrypted with a passphrase, and the public key `~/.ssh/school.pub`, which is safe to share.
+2. **Share only the public key** (`1-submit_public_key.sh`). I sent `school.pub` to the IT administrator, who added it as a single line to `~/.ssh/authorized_keys` for my user on the server. The private key never leaves my machine.
+3. **Authenticate without a password** (`2-use_a_private_key.sh`). When I connect, the server sends a challenge that only the matching private key can sign. My client signs it locally (after I unlock the key with its passphrase), and the server checks the signature against the public key in `authorized_keys`. No password or private key is sent over the network.
+4. **Make it the default** (`3-ssh_config.sh`). The client config always offers `~/.ssh/school` and sets `PasswordAuthentication no`, so the client never falls back to a weaker password login.
+5. **Keep it enforced** (`100-puppet_ssh_config.pp`). Puppet resets `~/.ssh/config` to the compliant settings if anyone changes it by hand.
+6. **CI/CD access (Task 4).** Anyone (or any deployment system) holding the private key can log in, which is why the server requires strict permissions: `~/.ssh` at `700` and `authorized_keys` at `600`. Otherwise SSH ignores the file.
+
+If the server is missing the key, has it split across several lines, or has the wrong permissions, the login fails with `Permission denied (publickey)`.
+
+## Acknowledgements
+
+I used claude to write this README, 
