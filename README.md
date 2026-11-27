@@ -14,7 +14,7 @@ Set up secure, passwordless SSH access to the SecurePay staging server using an 
 | `3-ssh_config.sh` | Writes `~/.ssh/config` to use `~/.ssh/school` and set `PasswordAuthentication no` (backs up any existing config to `~/.ssh/config.bak`) |
 | `100-puppet_ssh_config.pp` | Puppet manifest that enforces the same client config in `~/.ssh/config` |
 
-Replace `<your-username>` below with the server username you were sent on Slack.
+Server: `144.217.6.26`, user: `dismaso`.
 
 ## Usage
 
@@ -32,29 +32,29 @@ ssh-keygen -l -f ~/.ssh/school.pub      # should report 4096 ... (RSA)
 Send the printed `ssh-rsa ...` line to the IT administrator.
 
 ### 2. Connect with the private key
-Either edit the defaults at the top of the script (`SSH_USER`, `SERVER_IP`) so that `./2-use_a_private_key.sh` works with no arguments, or pass them:
 ```bash
-./2-use_a_private_key.sh <your-username> <server-ip>
+./2-use_a_private_key.sh
 ```
-Runs `ssh -i ~/.ssh/school <your-username>@<server-ip>`. It uses only single-character flags and doesn't use `-l`. You will be asked for the key passphrase (`betty`), not a server password; run `ssh-add ~/.ssh/school` once to skip that prompt.
+Runs `ssh -i ~/.ssh/school dismaso@144.217.6.26`. It uses only single-character flags and doesn't use `-l`. You will be asked for the key passphrase (`betty`), not a server password; run `ssh-add ~/.ssh/school` once to skip that prompt.
 
 ### 3. Client configuration
 ```bash
 ./3-ssh_config.sh
-ssh -v <your-username>@<server-ip>
+ssh school                         # shortcut defined in the config
+ssh -v dismaso@144.217.6.26
 ```
 In the verbose output, look for `identity file /home/<you>/.ssh/school` and the `PasswordAuthentication no` setting being applied.
 
 ### 4. Grant the CI/CD system access
 Add `school.pub` to your own user's `authorized_keys` on the server, with correct permissions:
 ```bash
-cat ~/.ssh/school.pub | ssh <your-username>@<server-ip> \
+cat ~/.ssh/school.pub | ssh dismaso@144.217.6.26 \
   'mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys'
 ```
 Check it:
 ```bash
-ssh <your-username>@<server-ip>          # no password prompt
-ssh <your-username>@<server-ip> 'stat -c "%a %n" ~/.ssh ~/.ssh/authorized_keys'   # 700, 600
+ssh dismaso@144.217.6.26          # no password prompt
+ssh dismaso@144.217.6.26 'stat -c "%a %n" ~/.ssh ~/.ssh/authorized_keys'   # 700, 600
 ```
 
 ### 100. Enforce the config with Puppet
