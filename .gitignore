@@ -1,0 +1,4 @@
+# Never commit SSH keys
+school
+school.pub
+*.bak
